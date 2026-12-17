@@ -25,8 +25,9 @@ i{display:block;margin:0 auto 7px;width:29px;height:29px;border-radius:50%;backg
 #reset{border:none;background:transparent;font-size:14px}
 output{float:right;font-size:12px;color:#68716c;font-weight:400}
 @media(max-width:720px){main{flex-direction:column;margin:28px auto;gap:36px}canvas{width:min(90%,365px)}form{width:min(100%,450px)}strong{font-size:23px}header{padding:10px 4%}.row button{padding:11px 3px}}
+#music{margin-left:auto;border-radius:24px;padding:9px 14px}header{flex-wrap:wrap;gap:6px}@media(max-width:420px){strong{font-size:19px;gap:4px}#music,#reset{font-size:12px;padding:8px 5px}}
 </style>
-<header><strong><svg width="35" height="29" viewBox="0 0 36 28" aria-hidden="true"><rect y="2" width="36" height="24" rx="4" fill="currentColor"/><path d="M1 5L18 17 35 5" fill="none" stroke="#faf7ef" stroke-width="2"/><path fill="#faf7ef" d="M18 21Q7 13 14 11Q17 10 18 13Q20 9 23 12Q26 15 18 21"/></svg>Merry Post</strong><button id="reset">↺　처음으로</button></header>
+<header><strong><svg width="35" height="29" viewBox="0 0 36 28" aria-hidden="true"><rect y="2" width="36" height="24" rx="4" fill="currentColor"/><path d="M1 5L18 17 35 5" fill="none" stroke="#faf7ef" stroke-width="2"/><path fill="#faf7ef" d="M18 21Q7 13 14 11Q17 10 18 13Q20 9 23 12Q26 15 18 21"/></svg>Merry Post</strong><button id="music" aria-pressed="false" title="징글벨 오르골">♫ 음악 재생</button><button id="reset">↺　처음으로</button></header>
 <main>
 <canvas width="1200" height="1500" aria-label="눈사람 크리스마스 카드 미리보기"></canvas>
 <form>
@@ -139,4 +140,70 @@ $('#save').onclick=()=>{
  a.download='merry-post.png';a.href=canvas.toDataURL();a.click()
 }
 render()
+
+// Jingle Bells, one eighth note per step. Dots let the bells ring.
+function musicBox(ctx){
+ const melody=[
+  'E.E.E...','E.E.E...','E.G.C..D','E.......',
+  'F.F.F..F','F.E.E.EE','E.D.D.E.','D...G...',
+  'E.E.E...','E.E.E...','E.G.C..D','E.......',
+  'F.F.F..F','F.E.E.EE','G.G.F.D.','C.......'
+ ]
+ const harmony=['CEG','CEG','CEG','CEG','FAC','CEG','GBD','GBD',
+                'CEG','CEG','CEG','CEG','FAC','CEG','GBD','CEG']
+ const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:11}
+ const rate=24000, step=7200
+ const buffer=ctx.createBuffer(1,melody.length*8*step,rate)
+ const samples=buffer.getChannelData(0)
+ function bell(note,start,octave,level){
+  const hz=261.626*2**(octave+pitch[note]/12)
+  for(let i=0;i<rate*2;i++){
+   const t=i/rate, phase=2*Math.PI*hz*t
+   const envelope=Math.min(1,t*120)*Math.exp(-3.6*t)*(1-t/2)
+   samples[(start*step+i)%samples.length]+=level*envelope*(
+    Math.sin(phase)+.3*Math.sin(phase*2.003)+.14*Math.exp(-6*t)*Math.sin(phase*4.12))
+  }
+ }
+ melody.forEach((bar,n)=>{
+  const start=n*8
+  for(let i=0;i<8;i++)if(bar[i]!=='.')bell(bar[i],start+i,1,.15)
+  const [bass,third,fifth]=harmony[n]
+  bell(bass,start,-1,.11)
+  bell(fifth,start+2,0,.055)
+  bell(third,start+4,0,.07)
+  bell(fifth,start+6,0,.055)
+ })
+ return buffer
+}
+const music=$('#music')
+let audio,track
+function syncMusic(){
+ const playing=audio.state==='running'
+ music.textContent=playing?'Ⅱ 일시정지':'♫ 음악 재생'
+ music.setAttribute('aria-pressed',playing)
+}
+music.onclick=async()=>{
+ music.disabled=true
+ try{
+  if(!audio){
+   audio=new (window.AudioContext||window.webkitAudioContext)()
+   audio.onstatechange=syncMusic
+  }
+  if(track && audio.state==='running')await audio.suspend()
+  else{
+   await audio.resume()
+   if(!track){
+    const source=audio.createBufferSource()
+    source.buffer=musicBox(audio)
+    source.loop=true
+    source.connect(audio.destination)
+    source.start()
+    track=source
+   }
+  }
+  syncMusic()
+ }catch{
+  music.textContent='음악 재시도'
+ }finally{music.disabled=false}
+}
 </script></html>
