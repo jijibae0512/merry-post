@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Post · 크리스마스 카드 만들기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#233c35;font:16px system-ui,sans-serif}
+header,main,.row{display:flex;align-items:center;justify-content:space-between}
+header{padding:20px 6%;border-bottom:1px solid #deddd2}
+strong{font:bold italic 28px Georgia;color:#b42e32;display:flex;gap:10px;align-items:center}
+main{margin:5vh auto;width:min(92%,960px);gap:7%}
+canvas{width:49%;border:9px solid white;box-shadow:0 14px 35px #45372620,0 2px 5px #45372620;transform:rotate(-1.5deg)}
+form{flex:1;min-width:0}
+h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1.7px;margin:10px 0 26px}
+small{font:bold 12px Georgia;color:#b42e32;letter-spacing:3px}
+label,legend{display:block;font-weight:650;font-size:14px}
+fieldset{border:none;margin:0;padding:0}legend{padding:0}
+.row{gap:12px;margin:10px 0 20px}.row>*{flex:1;min-width:0}
+input,textarea,button{font:inherit;border:1px solid #dad8cd;border-radius:10px;background:#fffefa;color:inherit;padding:13px}
+input,textarea{display:block;width:100%;margin-top:9px;font:16px/1.5 system-ui}
+textarea{resize:vertical}button{cursor:pointer;font-weight:600;font-size:14px}
+button:disabled{opacity:.5;cursor:default}button:hover{filter:brightness(.95)}button[aria-pressed=true]{border-color:#284d40;box-shadow:0 0 0 1px #284d40;background:#eff3ec}
+i{display:block;margin:0 auto 7px;width:29px;height:29px;border-radius:50%;background:var(--c)}
+#save{width:100%;background:#b63336;color:white;padding:17px;font-size:16px;border:none;margin-top:18px}
+#reset{border:none;background:transparent;font-size:14px}
+output{float:right;font-size:12px;color:#68716c;font-weight:400}
+@media(max-width:720px){main{flex-direction:column;margin:28px auto;gap:36px}canvas{width:min(90%,365px)}form{width:min(100%,450px)}strong{font-size:23px}header{padding:10px 4%}.row button{padding:11px 3px}}
+</style>
+<header><strong><svg width="35" height="29" viewBox="0 0 36 28" aria-hidden="true"><rect y="2" width="36" height="24" rx="4" fill="currentColor"/><path d="M1 5L18 17 35 5" fill="none" stroke="#faf7ef" stroke-width="2"/><path fill="#faf7ef" d="M18 21Q7 13 14 11Q17 10 18 13Q20 9 23 12Q26 15 18 21"/></svg>Merry Post</strong><button id="reset">↺　처음으로</button></header>
+<main>
+<canvas width="1200" height="1500" aria-label="눈사람 크리스마스 카드 미리보기"></canvas>
+<form>
+<small>✦　CHRISTMAS POST　✦</small>
+<h1>크리스마스 카드 만들기</h1>
+<fieldset><legend>카드 색상</legend>
+<div class="row">
+<button type="button" style="--c:#23486e"><i></i>겨울밤</button>
+<button type="button" style="--c:#16584c"><i></i>전나무</button>
+<button type="button" style="--c:#963340"><i></i>체리 레드</button>
+</div></fieldset>
+<div class="row">
+<label>받는 사람<input id="to" maxlength="12" value="소중한 너에게"></label>
+<label>보내는 사람<input id="from" maxlength="12" placeholder="내 이름"></label>
+</div>
+<label>메시지<output></output><textarea maxlength="80" rows="4">올해도 함께해 줘서 고마워.
+따뜻한 크리스마스 보내!</textarea></label>
+<button type="button" id="save">↓　카드 이미지 저장</button>
+</form></main>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d')
+const choices=[...document.querySelectorAll('fieldset button')]
+const white='#fff9e9', red='#e34435', ink='#222d35', gold='#ffda83'
+let theme=0
+c.scale(2,2)
+function dot(x,y,r,color){
+ c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()
+}
+function shape(path,color){
+ c.fillStyle=color;c.fill(new Path2D(path))
+}
+function title(str,y,font,color=white,w=514){
+ c.fillStyle=color;c.font=font;c.textAlign='center';c.fillText(str,300,y,w)
+}
+function render(){
+ const bg=choices[theme].style.getPropertyValue('--c')
+ choices.forEach((b,i)=>b.setAttribute('aria-pressed',i===theme))
+ c.fillStyle=bg;c.fillRect(0,0,600,750)
+ let seed=231
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ for(let i=0;i<370;i++){
+  let x=600*rand(),y=560*rand()
+  if(y>200||x<60||x>540)dot(x,y,rand()*2.7+.5,'#fffefaad')
+ }
+ for(const [x,y] of [[65,112],[521,68],[152,238],[469,275],[50,312],[505,177],[102,45]]){
+  c.save();c.translate(x,y);shape('M0 -18 Q2 -1 12 0 Q2 1 0 18 Q-2 1 -12 0 Q-2 -1 0 -18',gold);c.restore()
+ }
+ title('Merry',100,'bold italic 84px Georgia,serif')
+ title('Christmas',181,'bold italic 88px Georgia,serif')
+ for(const [x,y,s] of [[128,505,.65],[485,490,.8],[31,537,1.38],[580,530,1.23]]){
+  c.save();c.translate(x,y);c.scale(s,s)
+  for(let j=0;j<3;j++){
+   c.translate(0,-50)
+   shape('M0 -102 L-66 17 Q0 4 66 17Z','#102f32')
+   shape('M0 -108 L-44 -22 L-21 -35 L-9 -20 L8 -41 L37 -30Z','#dceae6')
+   for(let k=0;k<5;k++)dot(k*18-36, -8+Math.sin(k)*6,3,k%2?gold:red)
+  }c.restore()
+ }
+ shape('M0 465 Q135 434 320 495 Q490 437 600 471 V750 H0Z','#dae8ed')
+ shape('M0 534 Q180 463 400 514 Q530 541 600 490 V750 H0Z',white)
+ shape('M220 457 L147 398 144 374 137 375 139 391 117 382 114 389 140 401 212 469 M375 467 L448 404 478 397 475 389 455 393 460 368 452 367 445 395 370 452','#684435')
+ dot(300,458,100,'#d3e5ed');dot(292,451,97,'#fffefa')
+ dot(300,337,75,'#fffefa')
+ for(let x of [276,324])dot(x,330,5,ink)
+ for(let x of [253,347])dot(x,350,10,'#ffb8a2')
+ shape('M294 339 Q286 348 298 352 L338 345Z','#f78832')
+ for(let j=-2;j<=2;j++)dot(300+j*9,371-j*j*2,2.6,ink)
+ for(let y of [437,466,495])dot(300,y,6,ink)
+ shape('M226 300 Q234 187 348 248 L393 285 Q344 259 367 315Z',red)
+ dot(395,282,20,white)
+ c.lineCap='round'
+ function stroke(p,w,col){c.lineWidth=w;c.strokeStyle=col;c.stroke(new Path2D(p))}
+ stroke('M232 303 Q298 279 367 309',27,white)
+ stroke('M348 399 Q410 395 426 455',29,red)
+ stroke('M238 388 Q298 416 362 388',31,red)
+ stroke('M258 397 l-4 21 M278 402 l-3 20 M395 409 l-16 15 M410 422 l-18 13',7,gold)
+ shape('M0 560 Q130 496 310 535 Q480 562 600 505 V750 H0Z',white)
+ const msg=$('textarea').value
+ if(msg.split('\n').length>5){
+  $('output').value='최대 5줄까지 입력해 주세요'
+  $('#save').disabled=true
+  title('메시지를 5줄 이내로 줄여 주세요.',645,'20px sans-serif',bg)
+  return
+ }
+ $('#save').disabled=false
+ $('output').value=msg.length+' / 80'
+ title($('#to').value?'To. '+$('#to').value:'',580,'bold 21px sans-serif',bg)
+ let lines=[],size=22
+ do{
+  lines=[];c.font=size+'px sans-serif'
+  for(let paragraph of msg.split('\n')){
+   let line=''
+   for(let ch of paragraph){
+    if(c.measureText(line+ch).width>500){lines.push(line);line=''}
+    line+=ch
+   }
+   lines.push(line)
+  }
+  if(lines.length*size*1.35<=110)break
+ }while(--size>10)
+ lines.forEach((line,i)=>title(line,645+(i-(lines.length-1)/2)*size*1.35,size+'px sans-serif',ink))
+ title($('#from').value?'From. '+$('#from').value:'✦   ♥   ✦',718,'bold 18px sans-serif',bg)
+}
+choices.forEach((b,i)=>b.onclick=()=>{theme=i;render()})
+$('form').oninput=render
+$('form').onsubmit=e=>e.preventDefault()
+$('#reset').onclick=()=>{$('form').reset();theme=0;render()}
+$('#save').onclick=()=>{
+ const a=document.createElement('a')
+ a.download='merry-post.png';a.href=canvas.toDataURL();a.click()
+}
+render()
+</script></html>
