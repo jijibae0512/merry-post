@@ -26,7 +26,29 @@ i{display:block;margin:0 auto 7px;width:29px;height:29px;border-radius:50%;backg
 output{float:right;font-size:12px;color:#68716c;font-weight:400}
 @media(max-width:720px){main{flex-direction:column;margin:28px auto;gap:36px}canvas{width:min(90%,365px)}form{width:min(100%,450px)}strong{font-size:23px}header{padding:10px 4%}.row button{padding:11px 3px}}
 #music{margin-left:auto;border-radius:24px;padding:9px 14px}header{flex-wrap:wrap;gap:6px}@media(max-width:420px){strong{font-size:19px;gap:4px}#music,#reset{font-size:12px;padding:8px 5px}}
+
+body{min-height:100vh;background:radial-gradient(ellipse at 32% 46%,#276353,transparent 66%),#062e29;display:flow-root}
+header{background:#052c27aa;border-color:#f6d79844;padding:17px 5%}
+strong,#reset{color:#ffedc7}
+#music{color:#ffe2a2;background:#ffffff09;border-color:#dbba7988}
+#music[aria-pressed=true]{background:#ffe2a2;color:#153f36}
+main{width:min(88%,1020px);margin:clamp(34px,6vh,80px) auto;gap:6%}
+canvas{transform:rotate(-2deg);border:8px solid #fff7dc;box-shadow:0 0 0 2px #cfa55b,0 22px 45px #02171299}
+form{position:relative;padding:34px;background:#fffaed;border-radius:23px;outline:1px solid #d7b877;outline-offset:-8px;box-shadow:0 22px 44px #00161055}
+form:before{content:"✦";position:absolute;right:27px;top:22px;color:#ba8835;font-size:34px}
+.row button{position:relative;transition:transform .2s}
+.row button:hover{transform:translateY(-3px)}
+.row button[aria-pressed=true]:after{content:"✓";position:absolute;top:18px;left:50%;transform:translateX(-50%);color:white}
+i{background:radial-gradient(circle at 32% 25%,#ffffff99,transparent 34%),var(--c);box-shadow:inset -3px -4px 5px #0002,0 2px 0 #d6b477}
+#save{background:linear-gradient(115deg,#a51c31,#ce3541,#a51c31);box-shadow:0 5px 13px #a41d322e;outline:1px solid #ffda9066;outline-offset:-5px}
+#snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#snow span{position:absolute;top:-30px;color:#ffedb5;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(35px,110vh) rotate(180deg)}}
+@media(prefers-reduced-motion:reduce){#snow span{animation:none;top:var(--y)}}
+@media(max-width:960px){form{padding:25px 20px}main{width:93%;gap:4%}canvas{width:46%}form:before{display:none}}
+@media(max-width:780px){main{flex-direction:column;gap:34px}canvas{width:min(90%,380px)}form{width:min(100%,460px)}header{padding:12px 3%}}
 </style>
+<div id="snow" aria-hidden="true"></div>
 <header><strong><svg width="35" height="29" viewBox="0 0 36 28" aria-hidden="true"><rect y="2" width="36" height="24" rx="4" fill="currentColor"/><path d="M1 5L18 17 35 5" fill="none" stroke="#faf7ef" stroke-width="2"/><path fill="#faf7ef" d="M18 21Q7 13 14 11Q17 10 18 13Q20 9 23 12Q26 15 18 21"/></svg>Merry Post</strong><button id="music" aria-pressed="false" title="징글벨 오르골">♫ 음악 재생</button><button id="reset">↺　처음으로</button></header>
 <main>
 <canvas width="1200" height="1500" aria-label="눈사람 크리스마스 카드 미리보기"></canvas>
@@ -62,10 +84,60 @@ function shape(path,color){
 function title(str,y,font,color=white,w=514){
  c.fillStyle=color;c.font=font;c.textAlign='center';c.fillText(str,300,y,w)
 }
+
+for(let n=0;n<95;n++){
+ const flake=document.createElement('span')
+ flake.textContent=n%7?'•':'✦'
+ flake.style.cssText='left:'+Math.random()*100+'%;--y:'+Math.random()*100+'%;font-size:'+(7+Math.random()*14)+'px;opacity:'+(0.25+Math.random()*.55)+';animation-duration:'+(12+Math.random()*20)+'s;animation-delay:-'+Math.random()*32+'s'
+ $('#snow').append(flake)
+}
+function light(x,y,r,color){
+ c.save()
+ c.shadowColor=color;c.shadowBlur=r*5
+ dot(x,y,r,color);dot(x,y,r*.6,'#fffadc')
+ c.restore()
+}
+function decorations(){
+ c.save()
+ for(const side of [0,1]){
+  c.save()
+  if(side){c.translate(600,0);c.scale(-1,1)}
+  for(const [x,y,r,color] of [[34,142,21,'#d83143'],[91,75,15,'#eeb449'],[133,37,9,'#db4452']]){
+   c.fillStyle=gold;c.fillRect(x-0.6,0,1.2,y);c.fillRect(x-5,y-r-6,10,8)
+   const ball=c.createRadialGradient(x-r*.4,y-r*.5,0,x,y,r)
+   ball.addColorStop(0,'#fff6ca');ball.addColorStop(.42,color);ball.addColorStop(1,color=== '#eeb449'?'#a96519':'#900e32')
+   dot(x,y,r,ball)
+   c.strokeStyle=gold;c.lineWidth=2
+   c.beginPath();c.arc(x,y-r*.85,r*1.2,.82,Math.PI-.82);c.stroke()
+  }
+  c.restore()
+ }
+ c.lineWidth=1.5;c.strokeStyle='#f7cd7a'
+ c.stroke(new Path2D('M0 0 Q150 57 300 0 Q450 57 600 0'))
+ for(let x=10;x<600;x+=20){
+  const t=x%300/300
+  light(x,114*t*(1-t)+3,3.8,x%60===10?'#ffa054':gold)
+ }
+ c.restore()
+}
+function gift(x,y,size,color){
+ c.save();c.translate(x,y);c.scale(size,size)
+ c.fillStyle=color;c.fillRect(-30,-45,60,45)
+ c.fillStyle='#0002';c.fillRect(-30,-38,60,7)
+ c.fillStyle=color;c.fillRect(-34,-49,68,12)
+ c.fillStyle=gold;c.fillRect(-5,-49,10,49)
+ c.strokeStyle=gold;c.lineWidth=4
+ c.stroke(new Path2D('M0 -49 C-37 -51 -17 -82 0 -49 C37 -51 17 -82 0 -49'))
+ c.restore()
+}
 function render(){
  const bg=choices[theme].style.getPropertyValue('--c')
  choices.forEach((b,i)=>b.setAttribute('aria-pressed',i===theme))
- c.fillStyle=bg;c.fillRect(0,0,600,750)
+ const sky=c.createLinearGradient(0,0,0,520)
+ sky.addColorStop(0,['#0b143e','#032623','#500d2a'][theme])
+ sky.addColorStop(.58,bg)
+ sky.addColorStop(1,['#729ecc','#44a28d','#d78674'][theme])
+ c.fillStyle=sky;c.fillRect(0,0,600,750)
  let seed=231
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  for(let i=0;i<370;i++){
@@ -75,15 +147,18 @@ function render(){
  for(const [x,y] of [[65,112],[521,68],[152,238],[469,275],[50,312],[505,177],[102,45]]){
   c.save();c.translate(x,y);shape('M0 -18 Q2 -1 12 0 Q2 1 0 18 Q-2 1 -12 0 Q-2 -1 0 -18',gold);c.restore()
  }
- title('Merry',100,'bold italic 84px Georgia,serif')
- title('Christmas',181,'bold italic 88px Georgia,serif')
+ decorations()
+ c.save();c.shadowColor='#ffbd5855';c.shadowBlur=18
+ title('Merry',110,'bold italic 84px Georgia,serif')
+ title('Christmas',192,'bold italic 85px Georgia,serif',gold,463)
+ c.restore()
  for(const [x,y,s] of [[128,505,.65],[485,490,.8],[31,537,1.38],[580,530,1.23]]){
   c.save();c.translate(x,y);c.scale(s,s)
   for(let j=0;j<3;j++){
    c.translate(0,-50)
    shape('M0 -102 L-66 17 Q0 4 66 17Z','#102f32')
    shape('M0 -108 L-44 -22 L-21 -35 L-9 -20 L8 -41 L37 -30Z','#dceae6')
-   for(let k=0;k<5;k++)dot(k*18-36, -8+Math.sin(k)*6,3,k%2?gold:red)
+   for(let k=0;k<5;k++)light(k*18-36, -8+Math.sin(k)*6,3,k%2?gold:red)
   }c.restore()
  }
  shape('M0 465 Q135 434 320 495 Q490 437 600 471 V750 H0Z','#dae8ed')
@@ -105,6 +180,17 @@ function render(){
  stroke('M238 388 Q298 416 362 388',31,red)
  stroke('M258 397 l-4 21 M278 402 l-3 20 M395 409 l-16 15 M410 422 l-18 13',7,gold)
  shape('M0 560 Q130 496 310 535 Q480 562 600 505 V750 H0Z',white)
+ gift(91,518,1.1,'#cb293c');gift(144,528,.72,'#16816c')
+ gift(502,527,1.22,'#146353');gift(547,539,.8,'#df3840')
+ c.strokeStyle='#d1a75b';c.lineWidth=1.5
+ c.strokeRect(11,11,578,728)
+ for(const x of [32,568]){
+  for(const y of [560,711]){
+   c.save();c.translate(x,y)
+   shape('M0 -14 Q2 -2 10 0 Q2 2 0 14 Q-2 2 -10 0 Q-2 -2 0 -14','#c79436')
+   c.restore()
+  }
+ }
  const msg=$('textarea').value
  if(msg.split('\n').length>5){
   $('output').value='최대 5줄까지 입력해 주세요'
